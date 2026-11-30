@@ -1,0 +1,153 @@
+/* ============================================================
+   CS2 赛后智能复盘 · 首页（index.html）专属样式
+   首屏目录、右侧内容导航、滚动显现
+============================================================ */
+
+/* 首屏目录：01–04，点击平滑滚动到对应区块 */
+.report-nav {
+  display: flex; width: 100%; align-items: center; gap: 12px;
+  padding: 10px 16px; text-align: left;
+  border-left: 2px solid transparent;
+  transition: background .2s ease, border-color .2s ease;
+}
+.report-nav:hover { background: rgba(255, 255, 255, .025); border-left-color: #FF3B4E; }
+.report-nav-blue:hover { background: rgba(255, 255, 255, .025); border-left-color: #3B82F6; }
+.rn-arrow { font-size: 12px; transition: transform .25s ease, color .25s ease; }
+.report-nav:hover .rn-arrow { transform: translateY(2px); color: #E2E8F0; }
+
+/* 右侧内容导航：仅宽屏显示，随滚动高亮 */
+.content-nav { display: none; }
+@media (min-width: 1400px) {
+  .content-nav.is-visible { display: flex; }
+}
+.content-nav-item {
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  padding: 5px 0; color: #64748B; font-size: 10px;
+  transition: color .2s ease;
+}
+.content-nav-item span { opacity: 0; transform: translateX(4px); transition: opacity .2s ease, transform .2s ease; }
+.content-nav-item:hover { color: #CBD5E1; }
+.content-nav-item:hover span { opacity: 1; transform: none; }
+.content-nav-item i {
+  display: block; width: 16px; height: 2px; border-radius: 2px;
+  background: #334155; transition: width .25s ease, background .25s ease;
+}
+.content-nav-item.is-active { color: #E2E8F0; }
+.content-nav-item.is-active i { width: 28px; background: linear-gradient(90deg, #FF3B4E, #3B82F6); }
+.content-nav-item.is-active span { opacity: 1; transform: none; }
+
+/* 滚动显现 */
+@keyframes revealUp {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+[data-reveal].is-in:not([data-stagger]) {
+  animation: revealUp .8s cubic-bezier(.22, 1, .36, 1) backwards;
+  animation-delay: var(--rd, 0s);
+}
+
+/* 栅格容器：子卡片依次浮现（backwards 保留 hover 交互） */
+[data-reveal][data-stagger].is-in > * {
+  animation: revealUp .75s cubic-bezier(.22, 1, .36, 1) backwards;
+}
+[data-reveal][data-stagger].is-in > *:nth-child(1) { animation-delay: .04s; }
+[data-reveal][data-stagger].is-in > *:nth-child(2) { animation-delay: .10s; }
+[data-reveal][data-stagger].is-in > *:nth-child(3) { animation-delay: .16s; }
+[data-reveal][data-stagger].is-in > *:nth-child(4) { animation-delay: .22s; }
+[data-reveal][data-stagger].is-in > *:nth-child(5) { animation-delay: .28s; }
+[data-reveal][data-stagger].is-in > *:nth-child(6) { animation-delay: .34s; }
+
+/* 首屏标题：白 + 红重点词 */
+.hero-title-accent { color: #FF3B4E; }
+
+/* ------------------------------------------------------------
+   项目背景区：问题卡片错峰滑入 + 掠光依次经过
+------------------------------------------------------------ */
+
+/* 右侧五张问题卡片：从右侧轻轻滑入 */
+[data-reveal].is-in .issue-card {
+  animation: issueIn .65s cubic-bezier(.22, 1, .36, 1) backwards;
+}
+[data-reveal].is-in .issue-card:nth-child(1) { animation-delay: .18s; }
+[data-reveal].is-in .issue-card:nth-child(2) { animation-delay: .30s; }
+[data-reveal].is-in .issue-card:nth-child(3) { animation-delay: .42s; }
+[data-reveal].is-in .issue-card:nth-child(4) { animation-delay: .54s; }
+[data-reveal].is-in .issue-card:nth-child(5) { animation-delay: .66s; }
+@keyframes issueIn {
+  from { opacity: 0; transform: translateX(24px); }
+}
+
+/* 掠光层：一道冷光斜向经过卡片 */
+.sweep { position: relative; overflow: hidden; }
+.sweep::after {
+  content: ''; position: absolute; top: -30%; bottom: -30%; left: 0; width: 42%;
+  background: linear-gradient(100deg,
+    transparent 0%,
+    rgba(147, 197, 253, .14) 38%,
+    rgba(255, 255, 255, .13) 52%,
+    rgba(147, 197, 253, .08) 62%,
+    transparent 100%);
+  transform: translateX(-140%) skewX(-16deg); opacity: 0;
+  pointer-events: none;
+}
+[data-reveal].is-in .sweep::after {
+  animation: sweepPass 1.15s cubic-bezier(.45, .05, .3, 1) both;
+}
+[data-reveal].is-in .quote-panel::after { animation-delay: .3s; }
+[data-reveal].is-in .issue-card:nth-child(1)::after { animation-delay: .2s; }
+[data-reveal].is-in .issue-card:nth-child(2)::after { animation-delay: .33s; }
+[data-reveal].is-in .issue-card:nth-child(3)::after { animation-delay: .46s; }
+[data-reveal].is-in .issue-card:nth-child(4)::after { animation-delay: .59s; }
+[data-reveal].is-in .issue-card:nth-child(5)::after { animation-delay: .72s; }
+@keyframes sweepPass {
+  0% { transform: translateX(-140%) skewX(-16deg); opacity: 0; }
+  12% { opacity: .95; }
+  70% { opacity: .8; }
+  100% { transform: translateX(320%) skewX(-16deg); opacity: 0; }
+}
+
+/* ------------------------------------------------------------
+   悬停交互：项目背景卡 / 引用面板 / 场景与技术列表
+------------------------------------------------------------ */
+
+/* 问题卡片：上浮 + 红色微光，悬停时再掠一次光 */
+.issue-card {
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1), border-color .3s ease, background-color .3s ease, box-shadow .3s ease;
+}
+.issue-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 59, 78, .3);
+  background-color: #12151C;
+  box-shadow: 0 18px 36px -30px rgba(0, 0, 0, .9), 0 0 26px -16px rgba(255, 59, 78, .45);
+}
+.issue-card .num { transition: color .25s ease, text-shadow .25s ease; }
+.issue-card:hover .num { color: #FF7A87; text-shadow: 0 0 12px rgba(255, 59, 78, .5); }
+[data-reveal].is-in .issue-card:hover::after { animation: sweepPass .9s cubic-bezier(.45, .05, .3, 1) both; }
+
+/* 引用面板：边缘泛蓝光，统计数字轻微发亮 */
+.quote-panel .num { transition: color .25s ease, text-shadow .25s ease; }
+.quote-panel:hover {
+  border-color: rgba(59, 130, 246, .3);
+  box-shadow: 0 24px 48px -42px rgba(0, 0, 0, .95), 0 0 34px -18px rgba(59, 130, 246, .45);
+}
+.quote-panel:hover .num.text-az { color: #7EB3FF; text-shadow: 0 0 14px rgba(59, 130, 246, .5); }
+
+/* 应用场景列表：整行提亮 + 图标上浮放大 */
+.scene-row { transition: background-color .25s ease, transform .3s cubic-bezier(.22, 1, .36, 1); }
+.scene-row:hover { background-color: rgba(255, 255, 255, .025); transform: translateX(2px); }
+.scene-ico { transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease, border-color .3s ease; }
+.scene-row:hover .scene-ico {
+  transform: translateY(-1px) scale(1.07);
+  box-shadow: 0 10px 20px -12px currentColor;
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.scene-row p { transition: color .25s ease; }
+.scene-row:hover p.text-slate-500 { color: #94A3B8; }
+
+/* 技术实现列表：整行提亮 + 序号发光 */
+.tech-row { transition: background-color .25s ease, transform .25s cubic-bezier(.22, 1, .36, 1); }
+.tech-row:hover { background-color: rgba(255, 255, 255, .025); transform: translateX(3px); }
+.tech-row .num { transition: text-shadow .25s ease; }
+.tech-row:hover .num { text-shadow: 0 0 12px currentColor; }
+.tech-row p { transition: color .25s ease; }
+.tech-row:hover p.text-slate-500 { color: #94A3B8; }

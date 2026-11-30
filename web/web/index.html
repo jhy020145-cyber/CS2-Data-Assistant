@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS2 赛后智能复盘 · 让每一局都打得明白</title>
+<meta name="description" content="CS2 5v5 赛后智能复盘：团队数据分析、十人独立报告、可视化图表与专属复盘评语。纯静态作品。">
+
+<script>
+(function () {
+  var seen = false;
+  try { seen = sessionStorage.getItem('cs2-report-logo-seen-v1') === '1'; } catch (error) {}
+  if (!seen) {
+    try { seen = window.name === 'cs2-report-logo-seen-v1'; } catch (error) {}
+  }
+  document.documentElement.classList.add(seen ? 'logo-intro-complete' : 'logo-intro-open');
+})();
+</script>
+
+<!-- TailwindCSS 与网络字体在 Logo 落定后再加载，避免与开场动画争抢资源 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/mobile.css">
+<!-- Tailwind 已预编译为本地样式：随文档同步加载，不再依赖 CDN，也不会出现无样式闪烁 -->
+<link rel="stylesheet" href="css/tailwind.css">
+
+<style>
+/* 兜底底色：即使 CDN 样式未就绪也不会闪白 */
+html { background: #050609; }
+
+html.logo-intro-open body { overflow: hidden; }
+/* 只遮不塌：visibility 不影响布局，避免入场瞬间页面从高度 0 撑开 */
+html.logo-intro-open body > :not(#logoIntro) { visibility: hidden; }
+html.logo-intro-complete #logoIntro { display: none; }
+
+#logoIntro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  background: #05060a;
+  opacity: 1;
+  transition: opacity .36s ease;
+}
+#logoIntro.is-leaving { opacity: 0; pointer-events: none; }
+#logoIntroFrame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #05060a;
+}
+#logoEnter {
+  position: absolute;
+  top: calc(50% + clamp(128px, min(36vw, 30.2vh), 325px) + 24px);
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 59, 78, .34);
+  border-radius: 6px;
+  background: rgba(8, 10, 15, .82);
+  box-shadow: 0 0 24px rgba(255, 43, 54, .1);
+  color: #dbe3ee;
+  font: 500 12px/1 "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: .12em;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+#logoEnter[hidden] { display: none; }
+#logoEnter.is-ready { animation: logoEnterIn .5s cubic-bezier(.16, 1, .3, 1) both; }
+#logoEnter kbd {
+  min-width: 42px;
+  padding: 5px 7px;
+  border: 1px solid rgba(255, 59, 78, .48);
+  border-bottom-color: rgba(255, 59, 78, .75);
+  border-radius: 4px;
+  background: rgba(255, 59, 78, .1);
+  color: #ff5b68;
+  font: 600 10px/1 Rajdhani, ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-align: center;
+}
+#logoEnter:hover { border-color: rgba(255, 59, 78, .7); background: rgba(255, 59, 78, .08); }
+#logoEnter:disabled { cursor: wait; opacity: .72; }
+#logoEnter:focus { outline: none; }
+#logoEnter:focus-visible { outline: 2px solid rgba(255, 59, 78, .7); outline-offset: 4px; }
+@keyframes logoEnterIn {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (max-width: 560px) {
+  #logoEnter { top: calc(50% + clamp(145px, 44.08vw, 243.6px) + 24px); padding: 9px 13px; font-size: 11px; letter-spacing: .08em; }
+}
+@media (max-height: 520px) {
+  #logoEnter { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #logoIntro { transition: none; }
+  #logoEnter.is-ready { animation: none; }
+}
+</style>
+</head>
+
+<body class="min-h-screen overflow-x-hidden bg-base text-slate-300 antialiased">
+
+<div id="logoIntro" role="dialog" aria-modal="true" aria-label="CS2 赛后智能复盘开场动画">
+  <iframe id="logoIntroFrame" src="logo.html?embed=1" title="CS2 战术徽章开场动画" scrolling="no" frameborder="0" loading="lazy"></iframe>
+  <button id="logoEnter" type="button" hidden>按下 <kbd>Enter</kbd> 进入首页</button>
+</div>
+
+<div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+  <div class="absolute inset-0 bg-grid"></div>
+</div>
+
+<!-- ==================== 顶部导航 ==================== -->
+<header class="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-[#050609]/80 backdrop-blur-xl">
+  <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-y-1.5 px-5 py-2 sm:h-16 sm:py-0 lg:px-8">
+    <a href="index.html" class="group flex items-center gap-3" aria-label="返回项目首页">
+      <span class="logo-badge relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0B0D12] transition group-hover:border-white/25">
+        <img src="logo_04_dark.png" alt="" width="36" height="36" class="h-full w-full object-cover" draggable="false" loading="lazy" decoding="async" fetchpriority="low">
+      </span>
+      <span class="logo-text text-left">
+        <span class="block text-[13px] font-semibold leading-tight tracking-wide text-white">CS2 赛后智能复盘</span>
+        <span class="block text-[9px] tracking-wide text-slate-500">赛后数据分析</span>
+      </span>
+    </a>
+
+    <nav class="order-3 flex w-full items-center justify-around gap-2 border-t border-white/5 pt-1.5 sm:order-none sm:w-auto sm:justify-start sm:gap-5 sm:border-t-0 sm:pt-0" aria-label="页面导航">
+      <a class="nav-btn active" href="index.html">项目介绍</a>
+      <a class="nav-btn" href="team.html">5v5 团队分析</a>
+      <a class="nav-btn" href="personal.html">玩家分析</a>
+    </nav>
+
+  </div>
+</header>
+
+<nav id="contentNav" class="content-nav is-visible fixed right-5 top-1/2 z-40 -translate-y-1/2 flex-col items-end" aria-label="本页内容导航">
+  <button type="button" data-jump="top" class="content-nav-item is-active"><span>首页</span><i></i></button>
+  <button type="button" data-jump="background" class="content-nav-item"><span>项目背景</span><i></i></button>
+  <button type="button" data-jump="features" class="content-nav-item"><span>核心功能</span><i></i></button>
+  <button type="button" data-jump="innovation" class="content-nav-item"><span>创新点</span><i></i></button>
+  <button type="button" data-jump="stack" class="content-nav-item" style="background-color:#0D0D0D"><span>场景与技术</span><i></i></button>
+</nav>
+<main class="relative z-10">
+
+  <section id="page-home" class="page page-enter">
+
+
+    <!-- 首屏 -->
+    <div class="mx-auto w-full max-w-7xl px-5 pb-8 pt-24 sm:pt-20 lg:px-8 lg:pt-24">
+      <div class="grid items-center gap-12 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10">
+
+        <div class="fade-up">
+          <div class="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] text-slate-400">
+            <span class="dot-pulse h-1 w-1 rounded-full bg-cr"></span>
+            2026 高校创造力大赛 · 数字创意赛道
+          </div>
+
+          <h1 class="mt-6 text-[34px] font-bold leading-[1.12] tracking-tight text-white sm:text-5xl xl:text-[56px]">
+            CS2 赛后<span class="hero-accent text-cr">智能复盘</span>
+          </h1>
+
+          <p class="mt-5 text-xl font-light tracking-wide text-slate-200 sm:text-2xl">
+            让每一局，<span class="text-az-soft">都打得明白。</span>
+          </p>
+
+          <p class="mt-4 max-w-xl text-[13.5px] leading-7 text-slate-400">
+            把 47 个回合拆成三件事：<span class="text-slate-200">团队赢在哪、每个人做对了什么、下一场练什么</span>。
+            团队页收录十人报告，个人页只做单人深度拆解。
+          </p>
+
+          <div class="mt-7 max-w-xl">
+            <div class="mb-2 flex items-center gap-2 text-[10px] text-slate-500">
+              <span class="h-px w-4 bg-cr"></span>
+              <span>目录</span>
+              <span class="text-slate-600">01–04</span>
+              <span class="ml-auto text-slate-600">点击跳转</span>
+            </div>
+            <div class="overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.02]">
+              <button onclick="jumpTo('background')" class="report-nav group">
+                <span class="num w-6 shrink-0 text-[11px] text-cr/80">01</span>
+                <span class="min-w-0 flex-1">
+                  <span class="text-[13px] font-medium text-white">项目背景</span>
+                  <span class="mt-0.5 block truncate text-[10px] leading-5 text-slate-400">为什么普通玩家需要一份看得懂的复盘</span>
+                </span>
+                <span class="rn-arrow shrink-0 text-slate-600">↓</span>
+              </button>
+              <button onclick="jumpTo('features')" class="report-nav report-nav-blue group border-t border-white/10">
+                <span class="num w-6 shrink-0 text-[11px] text-az/90">02</span>
+                <span class="min-w-0 flex-1">
+                  <span class="text-[13px] font-medium text-white">核心功能</span>
+                  <span class="mt-0.5 block truncate text-[10px] leading-5 text-slate-400">团队看板 + 十人报告，六大分析模块</span>
+                </span>
+                <span class="rn-arrow shrink-0 text-slate-600">↓</span>
+              </button>
+              <button onclick="jumpTo('innovation')" class="report-nav group border-t border-white/10">
+                <span class="num w-6 shrink-0 text-[11px] text-cr/80">03</span>
+                <span class="min-w-0 flex-1">
+                  <span class="text-[13px] font-medium text-white">项目创新点</span>
+                  <span class="mt-0.5 block truncate text-[10px] leading-5 text-slate-400">对标营地 · 十人独立 · 全自动复盘</span>
+                </span>
+                <span class="rn-arrow shrink-0 text-slate-600">↓</span>
+              </button>
+              <button onclick="jumpTo('stack')" class="report-nav report-nav-blue group border-t border-white/10">
+                <span class="num w-6 shrink-0 text-[11px] text-az/90">04</span>
+                <span class="min-w-0 flex-1">
+                  <span class="text-[13px] font-medium text-white">场景与技术</span>
+                  <span class="mt-0.5 block truncate text-[10px] leading-5 text-slate-400">四种使用场景，一套轻量静态实现</span>
+                </span>
+                <span class="rn-arrow shrink-0 text-slate-600">↓</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1.5"><span class="h-1 w-1 rounded-full bg-az/80"></span>10 份独立报告</span>
+            <span class="flex items-center gap-1.5"><span class="h-1 w-1 rounded-full bg-cr/80"></span>6 张团队分析卡</span>
+            <span class="flex items-center gap-1.5"><span class="h-1 w-1 rounded-full bg-az/80"></span>纯静态三页</span>
+          </div>
+        </div>
+
+        <!-- 首屏预览卡 -->
+        <div class="relative mx-auto w-full max-w-[430px] fade-up" style="animation-delay:.12s">
+          <div id="heroPreview" class="panel relative p-5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-md border border-az/30 bg-az/10 text-[8px] font-bold text-az">CS2</span>
+                <span class="text-[9px] tracking-[0.18em] text-slate-500">赛后报告</span>
+              </div>
+              <span class="text-[9px] tracking-wider text-slate-500">MIRAGE · 47 R</span>
+            </div>
+
+            <div class="mt-5 flex items-end justify-between gap-2">
+              <div>
+                <p class="text-[9px] uppercase tracking-wider text-slate-500">TEAM A · T</p>
+                <p class="mt-0.5 text-[13px] font-medium text-white">A（首局T·红方）</p>
+                <p class="mt-1.5 inline-flex rounded border border-cr/25 bg-cr/10 px-1.5 py-0.5 text-[8px] text-cr">负</p>
+              </div>
+              <div class="text-center">
+                <p class="num text-[44px] leading-none text-white"><span data-count="22">22</span><span class="mx-1 text-slate-600">:</span><span data-count="25">25</span></p>
+                <p class="mt-1.5 text-[9px] text-slate-500">上半 8:4 · 下半 4:8 · OT 10:13</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[9px] uppercase tracking-wider text-slate-500">TEAM B · CT</p>
+                <p class="mt-0.5 text-[13px] font-medium text-white">B（首局CT·蓝方）</p>
+                <p class="mt-1.5 inline-flex rounded border border-az/25 bg-az/10 px-1.5 py-0.5 text-[8px] text-az">胜</p>
+              </div>
+            </div>
+
+            <div class="mvp-card mt-5 rounded-xl border border-az/20 bg-az/5 p-3">
+              <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-az/30 bg-az/10 text-[13px] font-semibold text-az">m</div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[9px] uppercase tracking-wider text-az/80">全场 MVP</p>
+                  <p class="mt-0.5 text-[11px] text-white">magixx · B 队 · 31 / 25 / 15</p>
+                </div>
+                <p class="num text-xl text-az">1.25</p>
+              </div>
+            </div>
+
+            <div class="mt-4 space-y-2.5">
+              <div>
+                <div class="flex justify-between text-[9px]"><span class="text-slate-500">队伍 Rating</span><span class="num text-az">1.07</span></div>
+                <div class="mt-1 h-1 overflow-hidden rounded-full bg-white/5"><div class="bar-fill h-full rounded-full bg-az" style="width:53.3%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[9px]"><span class="text-slate-500">队伍 ADR</span><span class="num text-az">76.0</span></div>
+                <div class="mt-1 h-1 overflow-hidden rounded-full bg-white/5"><div class="bar-fill h-full rounded-full bg-az" style="width:76%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[9px]"><span class="text-slate-500">道具有效率</span><span class="num text-az">34.9%</span></div>
+                <div class="mt-1 h-1 overflow-hidden rounded-full bg-white/5"><div class="bar-fill h-full rounded-full bg-az" style="width:34.9%"></div></div>
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-5 gap-1.5">
+              <span class="flex h-6 items-center justify-center rounded border border-cr/20 bg-cr/5 text-[8px] text-cr">M</span>
+              <span class="flex h-6 items-center justify-center rounded border border-cr/20 bg-cr/5 text-[8px] text-cr">h</span>
+              <span class="flex h-6 items-center justify-center rounded border border-cr/20 bg-cr/5 text-[8px] text-cr">S</span>
+              <span class="flex h-6 items-center justify-center rounded border border-cr/20 bg-cr/5 text-[8px] text-cr">N</span>
+              <span class="flex h-6 items-center justify-center rounded border border-cr/20 bg-cr/5 text-[8px] text-cr">H</span>
+              <span class="flex h-6 items-center justify-center rounded border border-az/20 bg-az/5 text-[8px] text-az-soft">d</span>
+              <span class="flex h-6 items-center justify-center rounded border border-az/20 bg-az/5 text-[8px] text-az-soft">s</span>
+              <span class="flex h-6 items-center justify-center rounded border border-az/20 bg-az/5 text-[8px] text-az-soft">z</span>
+              <span class="flex h-6 items-center justify-center rounded border border-az/20 bg-az/5 text-[8px] text-az-soft">m</span>
+              <span class="flex h-6 items-center justify-center rounded border border-az/20 bg-az/5 text-[8px] text-az-soft">t</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 数据带 -->
+      <div class="mt-12 grid grid-cols-2 gap-3 md:grid-cols-4" data-reveal="" data-stagger="">
+        <div class="panel-soft px-4 py-4 transition hover:border-white/15">
+          <p class="num text-2xl text-white"><span data-count="10">10</span><span class="ml-1 text-xs text-slate-500">份</span></p>
+          <p class="mt-1 text-[11px] text-slate-500">选手独立复盘报告</p>
+        </div>
+        <div class="panel-soft px-4 py-4 transition hover:border-white/15">
+          <p class="num text-2xl text-white"><span data-count="6">6</span><span class="ml-1 text-xs text-slate-500">张</span></p>
+          <p class="mt-1 text-[11px] text-slate-500">团队分析卡片</p>
+        </div>
+        <div class="panel-soft px-4 py-4 transition hover:border-white/15">
+          <p class="num text-2xl text-white"><span data-count="47">47</span><span class="ml-1 text-xs text-slate-500">回合</span></p>
+          <p class="mt-1 text-[11px] text-slate-500">逐回合胜负走势</p>
+        </div>
+        <div class="panel-soft px-4 py-4 transition hover:border-white/15">
+          <p class="num text-2xl text-white"><span data-count="100">100</span><span class="ml-0.5 text-xs text-slate-500">%</span></p>
+          <p class="mt-1 text-[11px] text-slate-500">纯前端静态部署</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 项目背景 -->
+    <div id="background" class="scroll-mt-32 border-t border-white/5 py-16 sm:scroll-mt-24 lg:py-20">
+      <div class="mx-auto w-full max-w-7xl px-5 lg:px-8">
+        <div class="mb-9 max-w-2xl">
+          <p class="eyebrow">01 / 项目背景</p>
+          <h2 class="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[30px]">数据不缺，缺的是把数据讲明白</h2>
+          <p class="mt-3 text-[13px] leading-7 text-slate-400">
+            CS2 从不缺数字，缺的是一条从数字通向「下一场怎么打」的路径。
+          </p>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]" data-reveal="" data-stagger="">
+          <div class="panel quote-panel sweep p-6 lg:p-7">
+            <span class="num block text-5xl leading-none text-az/25">“</span>
+            <p class="mt-3 text-[15px] leading-8 text-slate-200">
+              官方结算页只有 <span class="num text-white">K / D / A</span> 和一张计分板，回合级的细节全部丢失；
+              第三方平台指标齐全，却要跨过专业门槛才能读懂。
+            </p>
+            <p class="mt-4 text-[13px] leading-7 text-slate-400">
+              想复盘只能录屏回看，或凭感觉总结一句「今天手感不好」。
+              我们把职业队的复盘拆成三个问题：<span class="text-slate-200">团队赢在哪、每个人做对了什么、下一场练什么</span>，
+              再用一页可视化报告回答它。
+            </p>
+
+            <div class="mt-7 grid grid-cols-3 gap-3 border-t border-white/5 pt-5">
+              <div>
+                <p class="num text-xl text-az">3</p>
+                <p class="mt-1 text-[10px] leading-5 text-slate-500">个复盘核心问题</p>
+              </div>
+              <div>
+                <p class="num text-xl text-az">10</p>
+                <p class="mt-1 text-[10px] leading-5 text-slate-500">份独立选手报告</p>
+              </div>
+              <div>
+                <p class="num text-xl text-az">4</p>
+                <p class="mt-1 text-[10px] leading-5 text-slate-500">段式复盘评语</p>
+              </div>
+            </div>
+
+            <div class="mt-5 flex items-start gap-2.5 border-t border-white/5 pt-4">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-0.5 h-4 w-4 shrink-0 text-az" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.9 7.9-7 9-4.1-1.1-7-4.8-7-9V6l7-3Z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
+              <p class="text-[11.5px] leading-6 text-slate-400">
+                <span class="text-slate-200">为了确保用户隐私，我们决定不将用户的数据保存到服务器。</span>
+                解析、计算与报告生成全部在本地浏览器完成，关闭页面即清空。
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="panel-soft issue-card sweep flex gap-4 p-4">
+              <span class="num text-xs text-cr/70">01</span>
+              <div>
+                <h3 class="text-[13px] font-medium text-white">数据杂乱，只有结果没有过程</h3>
+                <p class="mt-1.5 text-[11.5px] leading-6 text-slate-400">谁在关键局掉人、钱花在了哪里、道具什么时候交的，结算页一概看不到。</p>
+              </div>
+            </div>
+            <div class="panel-soft issue-card sweep flex gap-4 p-4">
+              <span class="num text-xs text-cr/70">02</span>
+              <div>
+                <h3 class="text-[13px] font-medium text-white">千人一面，没有专属评价</h3>
+                <p class="mt-1.5 text-[11.5px] leading-6 text-slate-400">五个人共用一套赛后总结，狙击手和辅助看到的竟然是同一句话。</p>
+              </div>
+            </div>
+            <div class="panel-soft issue-card sweep flex gap-4 p-4">
+              <span class="num text-xs text-cr/70">03</span>
+              <div>
+                <h3 class="text-[13px] font-medium text-white">门槛太高，普通玩家用不起来</h3>
+                <p class="mt-1.5 text-[11.5px] leading-6 text-slate-400">解析 Demo、装客户端、学指标口径，一套流程走完，复盘的兴致也没了。</p>
+              </div>
+            </div>
+            <div class="panel-soft issue-card sweep flex gap-4 p-4">
+              <span class="num text-xs text-cr/70">04</span>
+              <div>
+                <h3 class="text-[13px] font-medium text-white">结论留不住，经验无法沉淀</h3>
+                <p class="mt-1.5 text-[11.5px] leading-6 text-slate-400">每场比赛的复盘散在聊天记录和截图里，赛季末回看，只剩下一张比分图。</p>
+              </div>
+            </div>
+            <div class="panel-soft issue-card sweep flex gap-4 p-4">
+              <span class="num text-xs text-cr/70">05</span>
+              <div>
+                <h3 class="text-[13px] font-medium text-white">数据看得懂，训练接不上</h3>
+                <p class="mt-1.5 text-[11.5px] leading-6 text-slate-400">知道 Rating 只有 0.78，却不知道该补枪法、道具还是残局，练完一周还是老样子。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心功能 -->
+    <div id="features" class="scroll-mt-28 border-t border-white/5 py-16 sm:scroll-mt-20 lg:py-20">
+      <div class="mx-auto w-full max-w-7xl px-5 lg:px-8">
+        <div class="mb-9 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="eyebrow">02 / 核心功能</p>
+            <h2 class="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[30px]">六大核心功能，覆盖一场完整复盘</h2>
+          </div>
+          <p class="max-w-xs text-[11.5px] leading-6 text-slate-500">从团队到个人，从经济到道具，所有结论都能在数据里找到出处。</p>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3" data-reveal="" data-stagger="">
+          <!-- 1 -->
+          <div class="panel card-hover p-5">
+            <div class="flex items-start justify-between">
+              <span class="feature-icon flex h-10 w-10 items-center justify-center rounded-lg border border-az/20 bg-az/5 text-az">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><path d="M17 20v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke-linecap="round"></path><circle cx="9" cy="7" r="3.6"></circle><path d="M23 20v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke-linecap="round"></path></svg>
+              </span>
+              <span class="card-index num text-xs text-cr/60">01</span>
+            </div>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">5v5 团队数据分析</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">双队 7 项指标对比，一眼看出差距在长枪局、残局还是道具。</p>
+          </div>
+          <!-- 2 -->
+          <div class="panel card-hover p-5">
+            <div class="flex items-start justify-between">
+              <span class="feature-icon flex h-10 w-10 items-center justify-center rounded-lg border border-az/20 bg-az/5 text-az">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke-linecap="round"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </span>
+              <span class="card-index num text-xs text-cr/60">02</span>
+            </div>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">十人独立玩家分析</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">10 位选手一键切换，各自一套指标、图表与评语，不套模板。</p>
+          </div>
+          <!-- 3 -->
+          <div class="panel card-hover p-5">
+            <div class="flex items-start justify-between">
+              <span class="feature-icon flex h-10 w-10 items-center justify-center rounded-lg border border-az/20 bg-az/5 text-az">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><path d="M12 20V10M18 20V4M6 20v-4" stroke-linecap="round"></path></svg>
+              </span>
+              <span class="card-index num text-xs text-cr/60">03</span>
+            </div>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">可视化图表</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">雷达、环形、堆叠条与对位拉锯条，复杂关系压成一张图。</p>
+          </div>
+          <!-- 4 -->
+          <div class="panel card-hover p-5">
+            <div class="flex items-start justify-between">
+              <span class="feature-icon flex h-10 w-10 items-center justify-center rounded-lg border border-az/20 bg-az/5 text-az">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><path d="M12 3l2.1 5.2 5.4.5-4.1 3.6 1.2 5.2L12 14.8 7.4 17.5l1.2-5.2-4.1-3.6 5.4-.5L12 3z" stroke-linejoin="round"></path></svg>
+              </span>
+              <span class="card-index num text-xs text-cr/60">04</span>
+            </div>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">专属复盘评语</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">亮点、失误、短板、建议四段式，每条结论都指向具体回合。</p>
+          </div>
+          <!-- 5 -->
+          <div class="panel card-hover p-5">
+            <div class="flex items-start justify-between">
+              <span class="feature-icon flex h-10 w-10 items-center justify-center rounded-lg border border-az/20 bg-az/5 text-az">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              <span class="card-index num text-xs text-cr/60">05</span>
+            </div>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">对位数据对比</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">同位置 1v1 逐项较劲，Rating、ADR、首杀谁在压制谁一目了然。</p>
+          </div>
+          <!-- 6 -->
+          <div class="panel card-hover p-5">
+            <div class="flex items-start justify-between">
+              <span class="feature-icon flex h-10 w-10 items-center justify-center rounded-lg border border-az/20 bg-az/5 text-az">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M18.1 10.4A6 6 0 1 1 10.4 18.1" stroke-linecap="round"></path><path d="M7.5 6.5h1.8v4M14.5 14.5h4" stroke-linecap="round"></path></svg>
+              </span>
+              <span class="card-index num text-xs text-cr/60">06</span>
+            </div>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">经济 / 道具统计</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">长枪、强起、eco 分开算胜率，四类道具数量与有效率全部量化。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 项目创新点 -->
+    <div id="innovation" class="scroll-mt-28 border-t border-white/5 py-16 sm:scroll-mt-20 lg:py-20">
+      <div class="mx-auto w-full max-w-7xl px-5 lg:px-8">
+        <div class="mb-9 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="eyebrow">03 / 创新点</p>
+            <h2 class="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[30px]">五个创新点，让复盘真正被用起来</h2>
+          </div>
+          <p class="max-w-xs text-[11.5px] leading-6 text-slate-500">不是把数据堆得更多，而是让结论更靠近「下一场怎么打」。</p>
+        </div>
+
+        <div class="grid gap-3 lg:grid-cols-6" data-reveal="" data-stagger="">
+          <div class="panel p-5 lg:col-span-3">
+            <div class="flex items-start gap-4">
+              <span class="num text-2xl leading-none text-cr/40">01</span>
+              <div>
+                <h3 class="text-[14px] font-semibold text-white">对标王者营地的可视化 UI</h3>
+                <p class="mt-2 text-[11.5px] leading-6 text-slate-400">
+                  先给结论，再展开数据，最后落到建议。黑红蓝三色 + 卡片化分区，答辩投屏也能看清。
+                </p>
+              </div>
+            </div>
+            <div class="mt-5 grid grid-cols-3 gap-2">
+              <div class="rounded-lg border border-white/5 bg-white/[0.03] p-3">
+                <p class="text-[9px] text-slate-500">回合胜率</p>
+                <p class="num mt-1 text-lg text-az">53.2%</p>
+              </div>
+              <div class="rounded-lg border border-white/5 bg-white/[0.03] p-3">
+                <p class="text-[9px] text-slate-500">团队 ADR</p>
+                <p class="num mt-1 text-lg text-white">76.0</p>
+              </div>
+              <div class="rounded-lg border border-white/5 bg-white/[0.03] p-3">
+                <p class="text-[9px] text-slate-500">复盘评语</p>
+                <p class="num mt-1 text-lg text-white">10<span class="text-[10px] text-slate-500"> 份</span></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel p-5 lg:col-span-3">
+            <div class="flex items-start gap-4">
+              <span class="num text-2xl leading-none text-cr/40">02</span>
+              <div>
+                <h3 class="text-[14px] font-semibold text-white">十人独立差异化分析</h3>
+                <p class="mt-2 text-[11.5px] leading-6 text-slate-400">
+                  团队页内嵌十人独立报告，个人页只做单人深度拆解；不同位置用不同权重：狙击手看首杀与空枪，突破手看突破成功率，辅助看道具效率与补枪。
+                  同一场比赛，十个人拿到十份不同的报告。
+                </p>
+              </div>
+            </div>
+            <div class="mt-5 flex flex-wrap gap-1.5">
+              <span class="chip">AWP · 首杀 / 空枪</span>
+              <span class="chip">Entry · 突破成功率</span>
+              <span class="chip">IGL · 执行率</span>
+              <span class="chip">Support · 道具效率</span>
+            </div>
+          </div>
+
+          <div class="panel p-5 lg:col-span-2">
+            <span class="num text-2xl leading-none text-cr/40">03</span>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">普通人看得懂的专业数据</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">每个指标都配一句人话解释，不用懂 HLTV Rating，也能读懂谁在赢、为什么赢。</p>
+          </div>
+          <div class="panel p-5 lg:col-span-2">
+            <span class="num text-2xl leading-none text-cr/40">04</span>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">全自动复盘</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">从数据到评语自动生成，四段式结构直接给出训练方向，复盘不再依赖教练时间。</p>
+          </div>
+          <div class="panel p-5 lg:col-span-2">
+            <span class="num text-2xl leading-none text-cr/40">05</span>
+            <h3 class="mt-4 text-[13.5px] font-semibold text-white">轻量化静态部署</h3>
+            <p class="mt-2 text-[11.5px] leading-6 text-slate-400">静态 HTML + CSS，双击即开；托管到任意静态空间即可分享，零服务器成本。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 应用场景 & 技术实现 -->
+    <div id="stack" class="scroll-mt-28 border-t border-white/5 py-16 sm:scroll-mt-20 lg:py-20">
+      <div class="mx-auto w-full max-w-7xl px-5 lg:px-8">
+        <div class="mb-9 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="eyebrow">04 / 场景与技术</p>
+            <h2 class="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[30px]">一份报告，四种用法，一套轻量实现</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="chip">HTML5</span><span class="chip">TailwindCSS</span><span class="chip">Vanilla JS</span><span class="chip">SVG Charts</span>
+          </div>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2" data-reveal="" data-stagger="">
+          <!-- 应用场景 -->
+          <div class="panel p-5 lg:p-6">
+            <div class="flex items-center justify-between">
+              <p class="text-[13px] font-medium text-white">应用场景</p>
+              <span class="text-[10px] text-slate-500">从训练赛到赛季存档</span>
+            </div>
+            <div class="mt-3 divide-y divide-white/5">
+              <div class="scene-row flex items-start gap-3 rounded-md px-2 -mx-2 py-3.5">
+                <span class="scene-ico flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-az/20 bg-az/5 text-az">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><path d="M4 20v-6M10 20V6M16 20v-9M22 20V3" stroke-linecap="round"></path></svg>
+                </span>
+                <div>
+                  <p class="text-[12px] font-medium text-white">队内训练复盘</p>
+                  <p class="mt-1 text-[11px] leading-5 text-slate-500">训练赛结束 5 分钟出报告，教练直接投屏逐回合讲。</p>
+                </div>
+              </div>
+              <div class="scene-row flex items-start gap-3 rounded-md px-2 -mx-2 py-3.5">
+                <span class="scene-ico flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-cr/20 bg-cr/5 text-cr-soft">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><path d="M7 4h10v6a5 5 0 0 1-10 0V4Z"></path><path d="M17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3M12 15v4M8 21h8" stroke-linecap="round"></path></svg>
+                </span>
+                <div>
+                  <p class="text-[12px] font-medium text-white">5v5 比赛总结</p>
+                  <p class="mt-1 text-[11px] leading-5 text-slate-500">赛事结束即出团队图，用于复盘会、公众号与赞助展示。</p>
+                </div>
+              </div>
+              <div class="scene-row flex items-start gap-3 rounded-md px-2 -mx-2 py-3.5">
+                <span class="scene-ico flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-az/20 bg-az/5 text-az">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round"></path></svg>
+                </span>
+                <div>
+                  <p class="text-[12px] font-medium text-white">个人枪法提升</p>
+                  <p class="mt-1 text-[11px] leading-5 text-slate-500">看自己的首杀、对枪与残局，明确下一阶段练习重点。</p>
+                </div>
+              </div>
+              <div class="scene-row flex items-start gap-3 rounded-md px-2 -mx-2 py-3.5">
+                <span class="scene-ico flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-cr/20 bg-cr/5 text-cr-soft">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"></path><path d="M8 7h8M8 11h6" stroke-linecap="round"></path></svg>
+                </span>
+                <div>
+                  <p class="text-[12px] font-medium text-white">赛事记录存档</p>
+                  <p class="mt-1 text-[11px] leading-5 text-slate-500">每场一份报告，赛季结束回看成长轨迹与战术变化。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 技术实现 -->
+          <div class="panel p-5 lg:p-6">
+            <div class="flex items-center justify-between">
+              <p class="text-[13px] font-medium text-white">技术实现</p>
+              <span class="text-[10px] text-slate-500">零构建 · 零后端</span>
+            </div>
+            <div class="mt-3 divide-y divide-white/5">
+              <div class="tech-row flex items-start gap-4 rounded-md px-2 -mx-2 py-2.5">
+                <span class="num w-5 shrink-0 pt-0.5 text-[10px] text-cr/80">01</span>
+                <div class="flex flex-1 flex-wrap items-baseline justify-between gap-2">
+                  <p class="text-[12px] font-medium text-white">纯前端轻量化</p>
+                  <p class="text-[10.5px] text-slate-500">多页静态 · 零构建</p>
+                </div>
+              </div>
+              <div class="tech-row flex items-start gap-4 rounded-md px-2 -mx-2 py-2.5">
+                <span class="num w-5 shrink-0 pt-0.5 text-[10px] text-az/80">02</span>
+                <div class="flex flex-1 flex-wrap items-baseline justify-between gap-2">
+                  <p class="text-[12px] font-medium text-white">响应式布局</p>
+                  <p class="text-[10.5px] text-slate-500">桌面 / 平板 / 手机自适应</p>
+                </div>
+              </div>
+              <div class="tech-row flex items-start gap-4 rounded-md px-2 -mx-2 py-2.5">
+                <span class="num w-5 shrink-0 pt-0.5 text-[10px] text-cr/80">03</span>
+                <div class="flex flex-1 flex-wrap items-baseline justify-between gap-2">
+                  <p class="text-[12px] font-medium text-white">数据可视化</p>
+                  <p class="text-[10.5px] text-slate-500">雷达 / 环形 / 堆叠条 / 拉锯条</p>
+                </div>
+              </div>
+              <div class="tech-row flex items-start gap-4 rounded-md px-2 -mx-2 py-2.5">
+                <span class="num w-5 shrink-0 pt-0.5 text-[10px] text-az/80">04</span>
+                <div class="flex flex-1 flex-wrap items-baseline justify-between gap-2">
+                  <p class="text-[12px] font-medium text-white">三页模块化结构</p>
+                  <p class="text-[10.5px] text-slate-500">项目介绍 / 团队分析 / 玩家分析</p>
+                </div>
+              </div>
+              <div class="tech-row flex items-start gap-4 rounded-md px-2 -mx-2 py-2.5">
+                <span class="num w-5 shrink-0 pt-0.5 text-[10px] text-cr/80">05</span>
+                <div class="flex flex-1 flex-wrap items-baseline justify-between gap-2">
+                  <p class="text-[12px] font-medium text-white">黑红蓝电竞 UI</p>
+                  <p class="text-[10.5px] text-slate-500">深色底 · 卡片分区 · 适配投屏</p>
+                </div>
+              </div>
+            </div>
+            <p class="mt-4 border-t border-white/5 pt-3 text-[10px] leading-5 text-slate-600">
+              全部图表由原生 SVG / CSS 手写，无图表库依赖；首页预览使用当前 5v5 报告数据，团队页支持导入其他 JSON 报告。
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结尾 CTA -->
+    <div class="border-t border-white/5 py-14">
+      <div class="mx-auto w-full max-w-7xl px-5 lg:px-8">
+        <div class="panel relative overflow-hidden p-7 lg:p-10" data-reveal="">
+          <div class="relative flex flex-wrap items-center justify-between gap-6">
+            <div>
+              <p class="eyebrow">开始复盘</p>
+              <h2 class="mt-3 text-xl font-semibold text-white sm:text-2xl">一份报告，顶一次完整复盘。</h2>
+              <p class="mt-2 text-[12px] leading-6 text-slate-400">从 22:25 的比分开始，看它如何拆成 47 个回合、6 张团队分析卡与 10 份个人报告。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <a href="team.html" class="btn-primary">
+                5v5 团队分析
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </a>
+              <a href="personal.html" class="btn-ghost border-az/30 text-az-soft hover:bg-az/10">玩家分析</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+  </section>
+</main>
+
+<!-- ==================== 页脚 ==================== -->
+<footer class="relative z-10 border-t border-white/5 bg-[#050609]">
+  <div class="mx-auto w-full max-w-7xl px-5 py-8 lg:px-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0B0D12]">
+          <img src="logo_04_dark.png" alt="" width="32" height="32" class="h-full w-full object-cover" draggable="false" loading="lazy" decoding="async" fetchpriority="low">
+        </span>
+        <div>
+          <p class="text-[11.5px] font-medium text-slate-200">CS2 赛后智能复盘</p>
+          <p class="mt-0.5 text-[9.5px] text-slate-600">高校创造力大赛 · 数字创意赛道参赛作品</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var intro = document.getElementById('logoIntro');
+  var frame = document.getElementById('logoIntroFrame');
+  var enterButton = document.getElementById('logoEnter');
+  if (!intro || !frame || !enterButton) return;
+
+  function markIntroSeen() {
+    try { sessionStorage.setItem('cs2-report-logo-seen-v1', '1'); } catch (error) {}
+    try { window.name = 'cs2-report-logo-seen-v1'; } catch (error) {}
+  }
+
+  function loadHomeScripts() {
+    return Promise.all([
+      loadScript('js/effects.js').catch(function () {}),
+      loadScript('js/home.js').catch(function () {})
+    ]);
+  }
+
+  if (document.documentElement.classList.contains('logo-intro-complete')) {
+    intro.remove();
+    Promise.race([
+      prepareHome(),
+      new Promise(function (resolve) { window.setTimeout(resolve, 5000); })
+    ]).then(loadHomeScripts);
+    return;
+  }
+
+  var ready = false;
+  var entering = false;
+  var homeAssetsPromise = null;
+  var homePreloadTimer = 0;
+  var readyTimer = window.setTimeout(showReady, 4500);
+
+  function showReady() {
+    if (entering || ready) return;
+    ready = true;
+    window.clearTimeout(readyTimer);
+    enterButton.hidden = false;
+    enterButton.classList.add('is-ready');
+    enterButton.focus({ preventScroll: true });
+    homePreloadTimer = window.setTimeout(function () {
+      if (!entering) prepareHome();
+    }, 900);
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.body.appendChild(script);
+    });
+  }
+
+  function loadStyle(href) {
+    return new Promise(function (resolve, reject) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.onload = resolve;
+      link.onerror = reject;
+      document.head.appendChild(link);
+    });
+  }
+
+  function prepareHome() {
+    if (homeAssetsPromise) return homeAssetsPromise;
+    /* Tailwind 已是本地 CSS，随文档加载完成；这里只等网络字体，避免正文换字 */
+    homeAssetsPromise = loadStyle('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap')
+      .catch(function () {});
+    return homeAssetsPromise;
+  }
+
+  /* 等两帧：确保遮罩仍然不透明时，页面已经完成布局并绘制过至少一帧 */
+  function nextPaint() {
+    return new Promise(function (resolve) {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(resolve);
+      });
+    });
+  }
+
+  async function enterHome() {
+    if (!ready || entering) return;
+    entering = true;
+    markIntroSeen();
+    window.clearTimeout(readyTimer);
+    window.clearTimeout(homePreloadTimer);
+    enterButton.disabled = true;
+    enterButton.setAttribute('aria-busy', 'true');
+
+    /* 样式已是本地文件，无需等待；字体走 display=swap，最坏退回系统字体，最多等 1.2s */
+    await Promise.race([prepareHome(), new Promise(function (resolve) { window.setTimeout(resolve, 1200); })]);
+    await loadHomeScripts();
+
+    /* 1) 先在黑幕后面把首页放出来并画好一帧，淡出时才不会揭开一张空页面 */
+    document.documentElement.classList.remove('logo-intro-open');
+    await nextPaint();
+
+    /* 2) 页面已就绪，再让黑幕淡出，形成真正的交叉溶解 */
+    intro.classList.add('is-leaving');
+    intro.setAttribute('aria-hidden', 'true');
+    window.setTimeout(function () {
+      intro.remove();
+    }, 400);
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== frame.contentWindow || !event.data) return;
+    if (event.data.type === 'cs2-logo-ready') showReady();
+    if (event.data.type === 'cs2-logo-enter') enterHome();
+  });
+
+  window.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && ready) {
+      event.preventDefault();
+      enterHome();
+    }
+  });
+
+  enterButton.addEventListener('click', enterHome);
+})();
+</script>
+</body>
+</html>

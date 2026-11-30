@@ -1,0 +1,413 @@
+/* ============================================================
+   CS2 赛后智能复盘 · 全站基础样式
+   三个页面共用：排版、背景、面板 / 按钮 / 徽章、顶部导航、
+   地图位、进度条、导入提示、动画与无障碍
+   （页面布局与间距主要由 Tailwind 工具类承担）
+============================================================ */
+
+/* 整体放大约 10%（设计稿基准 1440，放大后更易读） */
+html { scroll-behavior: smooth; overflow-x: hidden; zoom: 1.1; }
+
+body {
+  font-family: "Noto Sans SC", "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  background: radial-gradient(120% 75% at 50% 0%, #0A0D15 0%, #050609 58%);
+  background-color: #050609;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 数字：等宽、紧凑 */
+.num { font-family: "Rajdhani", "Inter", sans-serif; font-variant-numeric: tabular-nums; }
+
+/* 章节小标签 */
+.eyebrow { font-size: 10px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #FF3B4E; }
+
+/* 背景网格：自上而下渐隐 */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, .045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, .045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 88% 62% at 50% 0%, #000 18%, transparent 76%);
+  mask-image: radial-gradient(ellipse 88% 62% at 50% 0%, #000 18%, transparent 76%);
+}
+
+/* 主面板 */
+.panel {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: linear-gradient(180deg, #0D0F15 0%, #0B0D12 100%);
+  box-shadow: 0 18px 48px -42px rgba(0, 0, 0, .95);
+  transition: border-color .3s ease, box-shadow .3s ease;
+}
+.panel:hover { border-color: rgba(255, 255, 255, .11); }
+.panel-soft {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  background: #0E1015;
+}
+
+/* 小标签 */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  border-radius: 4px; border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .025); padding: 2px 7px;
+  font-size: 10px; line-height: 1.5; color: #94A3B8; white-space: nowrap;
+}
+
+/* 顶部导航 */
+.nav-btn { position: relative; padding: 6px 0; font-size: 12.5px; color: #8B94A7; transition: color .2s ease; white-space: nowrap; }
+.nav-btn:hover { color: #E2E8F0; background: none; }
+.nav-btn::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -2px;
+  height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .22);
+  transform: scaleX(0); transform-origin: center;
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1), background .2s ease;
+}
+.nav-btn:hover::after { transform: scaleX(1); }
+.nav-btn.active { color: #F8FAFC; font-weight: 500; background: none; box-shadow: none; }
+.nav-btn.active::after { background: #FF3B4E; transform: scaleX(1); }
+
+/* 按钮 */
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 8px;
+  border-radius: 8px; padding: 11px 20px; font-size: 13px; font-weight: 500; color: #FFFFFF;
+  background: #E11D48;
+  transition: background .2s ease, transform .25s cubic-bezier(.22, 1, .36, 1), box-shadow .25s ease;
+}
+.btn-primary:hover {
+  background: #F43F5E; transform: translateY(-1px);
+  box-shadow: 0 12px 28px -14px rgba(225, 29, 72, .65);
+}
+.btn-primary svg { transition: transform .25s ease; }
+.btn-primary:hover svg { transform: translateX(3px); }
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  border-radius: 8px; padding: 11px 18px; font-size: 13px; font-weight: 500;
+  color: #CBD5E1; border: 1px solid rgba(255, 255, 255, .12); background: transparent;
+  transition: border-color .2s ease, color .2s ease, background .2s ease, transform .25s cubic-bezier(.22, 1, .36, 1);
+}
+.btn-ghost:hover {
+  border-color: rgba(255, 255, 255, .22); color: #F8FAFC; background: rgba(255, 255, 255, .04);
+  transform: translateY(-1px);
+}
+
+/* 卡片交互 */
+.card-hover { transition: transform .3s cubic-bezier(.22, 1, .36, 1), border-color .3s ease, box-shadow .3s ease; }
+.card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, .16);
+  box-shadow: 0 22px 44px -28px rgba(0, 0, 0, .95), 0 0 30px -18px rgba(59, 130, 246, .45);
+}
+
+/* 地图图片位（团队页 / 个人页共用） */
+.map-slot {
+  position: relative; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 7px;
+  width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+  border-radius: 10px; border: 1px dashed rgba(148, 163, 184, .2);
+  background:
+    radial-gradient(130% 120% at 50% 0%, rgba(59, 130, 246, .06), transparent 62%),
+    linear-gradient(160deg, rgba(255, 255, 255, .022), rgba(255, 255, 255, .004));
+}
+.map-slot svg { color: #475569; }
+.map-slot p { font-size: 9.5px; line-height: 1.4; color: #64748B; letter-spacing: .02em; }
+
+/* 有真实地图图时：按图片比例完整显示（地图源图 1024×1024，不再裁切） */
+.map-slot.has-image {
+  aspect-ratio: 1 / 1;
+  border-style: solid; border-color: rgba(148, 163, 184, .22);
+  background: #080A0F;
+}
+.map-slot.has-image::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 6, 9, 0) 62%, rgba(5, 6, 9, .78) 100%);
+}
+.map-slot img {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%; object-fit: contain; object-position: center;
+  filter: brightness(1.15);
+}
+.map-slot-tag {
+  position: absolute; left: 10px; bottom: 8px; z-index: 2;
+  font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;
+  color: #E2E8F0; text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+}
+
+/* 地图位流光 + 图标轻漂浮（动效层定义见文末） */
+.map-slot { isolation: isolate; }
+
+/* 数据条动画 */
+.bar-fill { transform-origin: left center; animation: grow .9s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* 对位拉锯条：从中心向左右两侧生长，并随长度逐渐发光
+   （动画由 render.js 在进入视野后加 .play 触发） */
+.cmp-fill-left { transform-origin: right center; }
+.cmp-fill-right { transform-origin: left center; }
+.cmp-fill-left.play,
+.cmp-fill-right.play {
+  animation: cmpGrow 1s cubic-bezier(.22, 1, .36, 1) both, cmpGlow 1.2s ease-out both;
+}
+@keyframes cmpGrow { from { transform: scaleX(0); } }
+@keyframes cmpGlow {
+  0% { box-shadow: 0 0 0 0 var(--glow, transparent); }
+  70% { box-shadow: 0 0 10px 1px var(--glow, transparent); }
+  100% { box-shadow: 0 0 6px 0 var(--glow, transparent); }
+}
+
+/* 导入提示 */
+#jsonToast {
+  position: fixed; right: 20px; bottom: 20px; z-index: 120; max-width: 380px;
+  border-radius: 12px; border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(10, 12, 18, .97); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  padding: 12px 14px; font-size: 11px; line-height: 1.6; color: #CBD5E1;
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .9);
+  transform: translateY(10px); opacity: 0; pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease;
+}
+#jsonToast.show { opacity: 1; transform: none; }
+
+/* 入场动画 */
+.page-enter { animation: pageIn .45s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fadeUp .7s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #06070A; }
+::-webkit-scrollbar-thumb { background: #2A2F3D; border-radius: 8px; border: 2px solid #06070A; }
+::-webkit-scrollbar-thumb:hover { background: #3A4050; }
+
+button:focus-visible, a:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, .75);
+  outline-offset: 2px;
+}
+
+/* 小屏优化 */
+@media (max-width: 639px) {
+  .nav-btn { padding: 6px 0; font-size: 10.5px; }
+  #jsonToast { left: 16px; right: 16px; bottom: 16px; max-width: none; }
+}
+@media (max-width: 400px) {
+  .logo-text { display: none; }
+}
+
+/* ============================================================
+   个性化动效层
+   背景极光 · 滚动进度 · 数字滚动 · 图表入场 · 卡片微交互
+============================================================ */
+
+/* 文字选中色 */
+::selection { background: rgba(255, 59, 78, .3); color: #FFFFFF; }
+
+/* 背景极光：两团缓慢漂移的柔光，给深色底增加呼吸感 */
+body::before,
+body::after {
+  content: ''; position: fixed; z-index: 0; pointer-events: none;
+  border-radius: 50%; will-change: transform;
+}
+body::before {
+  top: -16%; left: -14%; width: 60vw; height: 60vw;
+  background: radial-gradient(circle at center, rgba(59, 130, 246, .10) 0%, rgba(59, 130, 246, .03) 44%, transparent 70%);
+  animation: auroraDriftA 46s ease-in-out infinite alternate;
+}
+body::after {
+  bottom: -22%; right: -16%; width: 56vw; height: 56vw;
+  background: radial-gradient(circle at center, rgba(255, 59, 78, .07) 0%, rgba(255, 59, 78, .022) 46%, transparent 72%);
+  animation: auroraDriftB 54s ease-in-out infinite alternate;
+}
+@keyframes auroraDriftA {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(9vw, 7vh, 0) scale(1.14); }
+}
+@keyframes auroraDriftB {
+  from { transform: translate3d(0, 0, 0) scale(1.08); }
+  to { transform: translate3d(-8vw, -6vh, 0) scale(.96); }
+}
+
+/* 顶部滚动进度条（由 effects.js 注入） */
+#scrollProgress {
+  position: fixed; top: 0; left: 0; z-index: 80;
+  width: 100%; height: 2px; transform: scaleX(0); transform-origin: left center;
+  background: linear-gradient(90deg, #3B82F6, #818CF8 46%, #FF3B4E);
+  box-shadow: 0 0 14px rgba(59, 130, 246, .5);
+  pointer-events: none;
+}
+
+/* 面板顶部高光线 */
+.panel::before {
+  content: ''; position: absolute; left: 12%; right: 12%; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .16), transparent);
+  opacity: .55; pointer-events: none;
+}
+
+/* 滚动显现（team / personal 的静态面板，由 effects.js 添加类名） */
+.auto-reveal.is-in { animation: panelIn .8s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes panelIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* 评分环：描边从 0 画入 */
+.ring-progress { animation: ringDraw 1.15s cubic-bezier(.22, 1, .36, 1) .12s both; }
+@keyframes ringDraw { from { stroke-dashoffset: var(--circ); } to { stroke-dashoffset: var(--off); } }
+
+/* 能力雷达：整体缩放展开，点位依次弹出 */
+.radar-shape {
+  transform-box: view-box; transform-origin: 50% 49.5%;
+  animation: radarIn 1s cubic-bezier(.22, 1, .36, 1) .12s both;
+}
+@keyframes radarIn { from { opacity: 0; transform: scale(.32); } }
+.radar-dot {
+  transform-box: fill-box; transform-origin: center;
+  animation: radarDotIn .5s cubic-bezier(.34, 1.56, .64, 1) backwards;
+  animation-delay: calc(.5s + var(--i, 0) * 70ms);
+}
+@keyframes radarDotIn { from { opacity: 0; transform: scale(0); } }
+
+/* 伤害构成：分段依次生长 */
+.dmg-seg {
+  transform-origin: left center;
+  animation: segGrow .7s cubic-bezier(.22, 1, .36, 1) backwards;
+  animation-delay: calc(.18s + var(--i, 0) * 60ms);
+}
+@keyframes segGrow { from { opacity: .2; transform: scaleX(0); } }
+
+/* 地图图片位：流光 + 图标轻浮动 */
+.map-slot::after {
+  content: ''; position: absolute; top: -60%; bottom: -60%; left: -55%; width: 36%;
+  background: linear-gradient(105deg, transparent, rgba(147, 197, 253, .085), transparent);
+  transform: skewX(-16deg);
+  animation: mapSheen 7s ease-in-out infinite;
+  pointer-events: none;
+}
+.map-slot svg { position: relative; z-index: 1; animation: mapFloat 5.5s ease-in-out infinite; }
+.map-slot p { position: relative; z-index: 1; }
+@keyframes mapSheen {
+  0%, 58% { transform: skewX(-16deg) translateX(0); }
+  88%, 100% { transform: skewX(-16deg) translateX(460%); }
+}
+@keyframes mapFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* 徽标红点脉冲 */
+.dot-pulse { animation: dotPulse 2.8s ease-out infinite; }
+@keyframes dotPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 59, 78, .5); }
+  60% { box-shadow: 0 0 0 5px rgba(255, 59, 78, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 59, 78, 0); }
+}
+
+/* 顶部 Logo：悬停旋转 90° */
+.logo-badge svg { transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+.logo-badge img { transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+a:hover > .logo-badge svg { transform: rotate(90deg); }
+a:hover > .logo-badge img { transform: scale(1.06); }
+
+/* 首屏预览卡：悬浮呼吸 + 指针聚光 */
+#heroPreview {
+  --mx: 50%; --my: 12%;
+  animation: heroFloat 7.5s ease-in-out infinite;
+}
+#heroPreview::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(240px circle at var(--mx) var(--my), rgba(59, 130, 246, .12), transparent 64%);
+  opacity: 0; transition: opacity .35s ease;
+}
+#heroPreview:hover::after { opacity: 1; }
+@keyframes heroFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* 功能卡：图标与序号微交互 */
+.feature-icon { transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease, border-color .3s ease; }
+.card-hover:hover .feature-icon { transform: translateY(-2px) scale(1.06); box-shadow: 0 10px 22px -14px rgba(59, 130, 246, .7); }
+.card-index { transition: color .25s ease, text-shadow .25s ease; }
+.card-hover:hover .card-index { color: #FF6B7A; text-shadow: 0 0 12px rgba(255, 59, 78, .5); }
+
+/* 主标题重点词：渐变流光 */
+.hero-accent {
+  background: linear-gradient(96deg, #FF3B4E 0%, #FF8A96 30%, #FF3B4E 55%, #FF6B7A 76%, #FF3B4E 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: accentFlow 8s ease-in-out infinite alternate;
+}
+@keyframes accentFlow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+/* MVP 卡：周期性掠光 */
+.mvp-card { position: relative; overflow: hidden; }
+.mvp-card::after {
+  content: ''; position: absolute; top: -60%; bottom: -60%; left: -60%; width: 34%;
+  background: linear-gradient(105deg, transparent, rgba(255, 138, 150, .14), transparent);
+  transform: skewX(-18deg);
+  animation: mvpSheen 6.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes mvpSheen {
+  0%, 55% { transform: skewX(-18deg) translateX(0); }
+  85%, 100% { transform: skewX(-18deg) translateX(520%); }
+}
+
+/* ------------------------------------------------------------
+   复盘评语卡片：进入视野后分层浮现 + 逐卡掠光
+   （render.js 在卡片进入视野后加 .rv-in 触发；
+     team / personal 两页共用此模板）
+------------------------------------------------------------ */
+.pf-review { position: relative; overflow: hidden; }
+.pf-review.rv-in { animation: rvPanelGlow 1.5s ease-out backwards; }
+.pf-review.rv-in .rv-head { animation: rvRise .6s cubic-bezier(.22, 1, .36, 1) backwards; }
+.pf-review.rv-in .rv-quote { animation: rvQuoteIn .8s cubic-bezier(.22, 1, .36, 1) .1s backwards; }
+.pf-review.rv-in .rv-chip { animation: rvRise .6s cubic-bezier(.22, 1, .36, 1) .16s backwards; }
+.pf-review.rv-in .rv-star svg { animation: rvTwinkle .8s ease-out .22s backwards; }
+.pf-review.rv-in .rv-card { animation: rvCardIn .7s cubic-bezier(.22, 1, .36, 1) backwards; }
+.pf-review.rv-in .rv-card:nth-child(1) { animation-delay: .18s; }
+.pf-review.rv-in .rv-card:nth-child(2) { animation-delay: .3s; }
+.pf-review.rv-in .rv-card:nth-child(3) { animation-delay: .42s; }
+.pf-review.rv-in .rv-card:nth-child(4) { animation-delay: .54s; }
+
+.rv-card {
+  position: relative;
+  overflow: hidden;
+  transition: border-color .25s ease, background-color .25s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+.rv-card:hover {
+  border-color: rgba(255, 255, 255, .14);
+  background-color: rgba(255, 255, 255, .035);
+  transform: translateY(-2px);
+}
+.rv-card::after {
+  content: ''; position: absolute; top: -30%; bottom: -30%; left: 0; width: 42%;
+  background: linear-gradient(100deg, transparent 0%, rgba(147, 197, 253, .10) 38%, rgba(255, 255, 255, .09) 52%, rgba(147, 197, 253, .06) 62%, transparent 100%);
+  transform: translateX(-160%) skewX(-16deg); opacity: 0; pointer-events: none;
+}
+.pf-review.rv-in .rv-card::after { animation: rvSweep 1.1s cubic-bezier(.45, .05, .3, 1) backwards; }
+.pf-review.rv-in .rv-card:nth-child(1)::after { animation-delay: .36s; }
+.pf-review.rv-in .rv-card:nth-child(2)::after { animation-delay: .48s; }
+.pf-review.rv-in .rv-card:nth-child(3)::after { animation-delay: .6s; }
+.pf-review.rv-in .rv-card:nth-child(4)::after { animation-delay: .72s; }
+
+@keyframes rvPanelGlow {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+  30% { box-shadow: 0 0 26px -8px rgba(59, 130, 246, .4); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+@keyframes rvRise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes rvQuoteIn { from { opacity: 0; transform: translateY(10px); filter: blur(5px); } }
+@keyframes rvCardIn { from { opacity: 0; transform: translateY(16px); filter: blur(3px); } }
+@keyframes rvTwinkle { from { opacity: 0; transform: scale(.55) rotate(-24deg); } }
+@keyframes rvSweep {
+  0% { transform: translateX(-160%) skewX(-16deg); opacity: 0; }
+  15% { opacity: .9; }
+  70% { opacity: .7; }
+  100% { transform: translateX(300%) skewX(-16deg); opacity: 0; }
+}
+
+/* 无障碍：减少动效
+   浏览器报 "reduce" 时把动效压到 0；
+   若地址栏带上 ?motion=on（effects.js 会给 <html> 加 .force-motion），则忽略该偏好正常播放 */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) *,
+  html:not(.force-motion) *::before,
+  html:not(.force-motion) *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

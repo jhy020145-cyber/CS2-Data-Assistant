@@ -1,0 +1,7 @@
+# 大文件不上传 git，走 GitHub Releases
+*.exe
+*.dem
+# 系统/编辑器文件
+Thumbs.db
+Desktop.ini
+.DS_Store

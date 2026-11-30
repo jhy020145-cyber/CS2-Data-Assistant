@@ -1,0 +1,74 @@
+/* ============================================================
+   CS2 赛后智能复盘 · 个人分析页（personal.html）专属样式
+============================================================ */
+
+/* 比赛上下文条 */
+.solo-context {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 1rem; padding: 1rem 1.25rem;
+  transition: border-color .3s ease;
+}
+.solo-context:hover { border-color: rgba(255, 255, 255, .12); }
+
+/* 选手姓名：轻微红光 */
+#soloName { text-shadow: 0 0 18px rgba(255, 59, 78, .35); }
+
+/* 单人报告：窄屏下卡片头部与地图位间距 */
+@media (max-width: 639px) {
+  .solo-context { gap: .75rem; padding: .875rem 1rem; }
+}
+
+/* ------------------------------------------------------------
+   导入报告（.solo-bars）：进度条进入视野后从头生长到目标宽度
+   由 solo.js 的 playSoloBars() 在元素可见时加 .is-grown 触发；
+   未触发前停在 0，避免整页渲染时就跑完动画、滚到下面只剩静态条。
+------------------------------------------------------------ */
+.solo-bars .bar-fill {
+  animation: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.solo-bars .bar-fill.is-grown {
+  animation: grow .95s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+/* ------------------------------------------------------------
+   导入报告的能力雷达：进入视野后由中心向外生长，维度点依次弹出
+   由 solo.js 的 playSoloRadar() 给 <svg> 加 .is-grown 触发
+------------------------------------------------------------ */
+.solo-bars .radar-shape {
+  animation: none;
+  opacity: 0;
+  transform: scale(.12);
+  transform-box: view-box;
+  transform-origin: 150px 112px;   /* solo.js 的雷达圆心（cx / cy），保证从正中生长 */
+}
+.solo-bars svg.is-grown .radar-shape {
+  animation: soloRadarIn .95s cubic-bezier(.22, 1, .36, 1) both;
+}
+.solo-bars .radar-dot {
+  animation: none;
+  opacity: 0;
+}
+.solo-bars svg.is-grown .radar-dot {
+  animation: soloRadarDotIn .5s cubic-bezier(.34, 1.56, .64, 1) both;
+  animation-delay: calc(.78s + var(--i, 0) * 70ms);
+}
+@keyframes soloRadarIn {
+  from { opacity: 0; transform: scale(.12); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes soloRadarDotIn {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ------------------------------------------------------------
+   折叠块：采集范围与限制 / 更多指标
+------------------------------------------------------------ */
+.solo-details > summary { list-style: none; }
+.solo-details > summary::-webkit-details-marker { display: none; }
+.solo-details > summary:hover { color: #CBD5E1; }
+.solo-details .chev { transition: transform .2s ease; }
+.solo-details[open] > summary .chev { transform: rotate(90deg); }
+
